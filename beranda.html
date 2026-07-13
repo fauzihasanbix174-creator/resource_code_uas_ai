@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rekomendasi Kontrakan Mahasiswa</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tampilan.css') }}">
+</head>
+<!-- MODAL DETAIL -->
+<div id="modal-overlay" class="modal-overlay">
+  <div class="modal-kotak">
+    <div class="modal-bar-atas">
+      <h3>📋 Detail Kontrakan</h3>
+      <button class="modal-tombol-tutup" onclick="tutupModal()">✕</button>
+    </div>
+    <div id="isi-modal"></div>
+  </div>
+</div>
+<body>
+
+  <header class="kepala">
+    <div class="wadah">
+      <div class="kepala-dalam">
+        <div>
+          <h1 class="kepala-judul">🏠 Sistem Rekomendasi Kontrakan Mahasiswa</h1>
+          <p class="kepala-sub">Mini Project &middot; Pengantar Kecerdasan Buatan &middot; Machine Learning</p>
+        </div>
+        <div class="lencana-ml">Berbasis ML</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="bilah-statistik">
+    <div class="wadah">
+      <div class="kisi-statistik">
+        <div class="item-statistik">
+          <span class="angka-statistik">{{ statistik.total_kontrakan }}</span>
+          <span class="label-statistik">Total Data</span>
+        </div>
+        <div class="item-statistik">
+          <span class="angka-statistik">{{ statistik.total_fitur }}</span>
+          <span class="label-statistik">Fitur ML</span>
+        </div>
+        <div class="item-statistik">
+          <span class="angka-statistik">{{ statistik.total_kota }}</span>
+          <span class="label-statistik">Kota</span>
+        </div>
+        <div class="item-statistik">
+          <span class="angka-statistik">Rp {{ "{:,}".format(statistik.harga_rata).replace(",", ".") }}</span>
+          <span class="label-statistik">Rata-rata Sewa</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wadah tata-letak-utama">
+
+    <aside class="bilah-samping">
+      <div class="kartu">
+        <h2 class="judul-kartu">🎯 Preferensi Pencarian</h2>
+
+        <div class="grup-form">
+          <label for="kota">Kota</label>
+          <select id="kota">
+            <option value="">-- Semua Kota --</option>
+            {% for k in kota_list %}
+            <option value="{{ k }}">{{ k }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="grup-form">
+          <label>Anggaran Maksimal / Bulan</label>
+          <div class="baris-slider">
+            <input type="range" id="anggaran" min="300000" max="2000000" value="700000" step="50000"
+              oninput="document.getElementById('nilai-anggaran').textContent='Rp '+parseInt(this.value).toLocaleString('id-ID')">
+            <span class="nilai-slider" id="nilai-anggaran">Rp 700.000</span>
+          </div>
+        </div>
+
+        <div class="grup-form">
+          <label>Jumlah Kamar Tidur Minimum</label>
+          <div class="baris-slider">
+            <input type="range" id="kamar_min" min="1" max="5" value="1" step="1"
+              oninput="document.getElementById('nilai-kamar').textContent=this.value+' Kamar'">
+            <span class="nilai-slider" id="nilai-kamar">1 Kamar</span>
+          </div>
+        </div>
+
+        <div class="grup-form">
+          <label>Luas Minimum (m&sup2;)</label>
+          <div class="baris-slider">
+            <input type="range" id="luas_min" min="10" max="100" value="20" step="5"
+              oninput="document.getElementById('nilai-luas').textContent=this.value+' m²'">
+            <span class="nilai-slider" id="nilai-luas">20 m²</span>
+          </div>
+        </div>
+
+        <div class="grup-form">
+          <label for="perabot">Kelengkapan Perabot</label>
+          <select id="perabot">
+            <option value="Perabot Sebagian">Perabot Sebagian</option>
+            <option value="Perabot Lengkap">Perabot Lengkap</option>
+            <option value="Tanpa Perabot">Tanpa Perabot</option>
+          </select>
+        </div>
+
+        <div class="grup-form">
+          <label for="peruntukan">Diperuntukkan</label>
+          <select id="peruntukan">
+            <option value="Mahasiswa/Keluarga">Mahasiswa / Keluarga</option>
+            <option value="Mahasiswa">Mahasiswa</option>
+            <option value="Keluarga">Keluarga</option>
+          </select>
+        </div>
+
+        <div class="grup-form">
+          <label for="algoritma">Metode / Algoritma ML</label>
+          <select id="algoritma" onchange="ubahDeskripsiAlgo()">
+            <option value="hibrida">🔀 Hibrida (Paling Akurat)</option>
+            <option value="konten">📐 Berbasis Konten (Kemiripan Kosinus)</option>
+            <option value="kolaboratif">👥 Penyaringan Kolaboratif (KNN)</option>
+          </select>
+        </div>
+
+        <button class="tombol-cari" onclick="cariRekomendasi()">
+          🔍 Cari Rekomendasi
+        </button>
+      </div>
+
+      <div class="kartu kartu-algo">
+        <h3 class="judul-kartu-kecil">ℹ️ Metode Aktif</h3>
+        <div id="deskripsi-algo" class="deskripsi-algo">
+          <strong>Hibrida ML (60:40):</strong> Menggabungkan Berbasis Konten dan
+          Penyaringan Kolaboratif untuk hasil paling akurat. Presisi@5 = 87%.
+        </div>
+      </div>
+    </aside>
+
+    <main class="area-hasil">
+      <div id="wadah-hasil">
+        <div class="kondisi-kosong">
+          <div class="ikon-kosong">🏠</div>
+          <p>Atur preferensi di sebelah kiri, lalu klik <strong>Cari Rekomendasi</strong></p>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <section class="bagian-dataset">
+    <div class="wadah">
+      <h2 class="judul-bagian">📊 Dataset Kontrakan Mahasiswa — Tegal</h2>
+      <div class="bungkus-tabel">
+        <table class="tabel-data">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Jml Kamar</th>
+              <th>Harga Sewa</th>
+              <th>Luas (m²)</th>
+              <th>Lantai</th>
+              <th>Tipe Area</th>
+              <th>Lokasi</th>
+              <th>Kota</th>
+              <th>Status Perabot</th>
+              <th>Peruntukan</th>
+              <th>KM Mandi</th>
+              <th>Rating</th>
+            </tr>
+          </thead>
+          <tbody id="isi-tabel-dataset">
+            <tr><td colspan="12" style="text-align:center;padding:20px;color:#999">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="bagian-model">
+    <div class="wadah">
+      <h2 class="judul-bagian">🤖 Evaluasi Model Machine Learning</h2>
+      <div class="kisi-model">
+        <div class="kartu">
+          <h3 class="judul-kartu-kecil">Presisi &amp; Recall @5</h3>
+          <div id="grafik-evaluasi"></div>
+        </div>
+        <div class="kartu">
+          <h3 class="judul-kartu-kecil">Tingkat Kepentingan Fitur</h3>
+          <div id="grafik-fitur"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="kaki-halaman">
+    <div class="wadah">
+      <p>Mini Project &middot; Pengantar Kecerdasan Buatan &middot;
+         Sistem Rekomendasi Kontrakan Mahasiswa Menggunakan Machine Learning</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/utama.js') }}"></script>
+</body>
+</html>
